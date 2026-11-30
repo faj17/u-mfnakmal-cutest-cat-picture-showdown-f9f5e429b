@@ -1,0 +1,9 @@
+Image generation prompt (media image-generation tool, 1024x1024 PNG output):
+
+"An irresistibly cute AI-generated photograph of a tiny orange tabby kitten wedged snugly inside a small cardboard box that is slightly too small for it, caught mid-yawn with its little pink mouth wide open and eyes squeezed shut in delight. Soft warm golden-hour light, cozy cream and honey tones, shallow depth of field, clean uncluttered background, the kitten fills most of the frame, charming and endearing, photorealistic, high quality, square composition."
+
+Post-processing (deterministic, local only): the 1600x1600 source was resized
+with PIL LANCZOS to 896x896 and saved as an optimized PNG so the entry fits
+the competition gate (whole PNG, at most 1 MiB, at most 1024x1024 px).
+1024x1024 PNG was 1,181,973 bytes — over the 1 MiB gate — so 896x896
+(953,738 bytes) was chosen. No other edits were made to the picture.
