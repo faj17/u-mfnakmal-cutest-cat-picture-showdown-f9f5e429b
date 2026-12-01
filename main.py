@@ -17,8 +17,6 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "cat.png")
-DST = "/output/entry.png"
 
 MAX_BYTES = 1_048_576
 MAX_DIM = 1024
@@ -50,6 +48,26 @@ def png_dimensions(data):
     return width, height
 
 
+def png_color_type(data):
+    """Return (bit_depth, color_type) from a PNG's IHDR chunk.
+
+    Raises GateError unless the color type is one the PNG spec
+    defines (0 grayscale, 2 truecolour, 3 indexed, 4 grayscale+alpha,
+    6 truecolour+alpha) and the bit depth is valid for it.
+    """
+    if len(data) < 26 or data[:8] != PNG_SIGNATURE:
+        raise GateError("not a PNG file (bad signature)")
+    bit_depth = data[24]
+    color_type = data[25]
+    if color_type not in (0, 2, 3, 4, 6):
+        raise GateError(f"unsupported PNG color type {color_type}")
+    if bit_depth not in (1, 2, 4, 8, 16):
+        raise GateError(f"unsupported PNG bit depth {bit_depth}")
+    if color_type == 3 and bit_depth == 16:
+        raise GateError("indexed PNG cannot use 16-bit depth")
+    return bit_depth, color_type
+
+
 def validate_gate(data):
     """Check the picture against the competition gate.
 
@@ -64,6 +82,7 @@ def validate_gate(data):
         raise GateError(
             f"picture is {width}x{height}, over the 1024x1024 gate"
         )
+    png_color_type(data)
     return width, height
 
 
@@ -71,11 +90,25 @@ def sha256_hex(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def resolve_paths():
+    """Return (source, destination) for this run.
+
+    The source is the picture shipped beside this program; the
+    destination is the fixed competition output path. Resolving them
+    here keeps main() free of path arithmetic.
+    """
+    src = os.path.join(HERE, "cat.png")
+    dst = "/output/entry.png"
+    return src, dst
+
+
 def write_entry(data, dst):
     """Write the validated bytes to the output path."""
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst, "wb") as fh:
         fh.write(data)
+    if os.path.getsize(dst) != len(data):
+        raise GateError("written file size differs from source size")
 
 
 def verify_output(data, dst):
@@ -88,16 +121,17 @@ def verify_output(data, dst):
 
 
 def main() -> int:
+    src, dst = resolve_paths()
     try:
-        data = read_source(SRC)
+        data = read_source(src)
         width, height = validate_gate(data)
-        write_entry(data, DST)
-        digest = verify_output(data, DST)
+        write_entry(data, dst)
+        digest = verify_output(data, dst)
     except (OSError, GateError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     print(
-        f"wrote {DST} ({len(data)} bytes, {width}x{height} PNG, "
+        f"wrote {dst} ({len(data)} bytes, {width}x{height} PNG, "
         f"sha256 {digest})"
     )
     return 0
